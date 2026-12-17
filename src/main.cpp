@@ -1,7 +1,8 @@
 #include <iostream>
-#include "resistance.h"
-#include "menus.h"
-#include "elec_calculation.h"
+#include "calculations/resistanceCalc.h"
+#include "calculations/circuitCalc.h"
+#include "ui/menus.h"
+#include "calculations/elec_calculation.h"
 using namespace std;
 
 void run(){
@@ -17,6 +18,9 @@ void run(){
             resistanceCalculation(choice);
             break;
         case 3:
+            runCircuitSolver();
+            break;
+        case 4:
             return;
         default:
             cout<<"Enter valid option!!"<<endl<<endl;

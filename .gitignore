@@ -33,3 +33,6 @@
 
 # Personal circuit saves
 circuits/user/
+
+# Build directory
+build/
