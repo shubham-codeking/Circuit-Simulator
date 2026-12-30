@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0",
+  "analysis": {
+    "type": "dc"
+  },
+  "circuit": {
+    "name": "unbalanced_wheatstone",
+    "referenceNode": "GND",
+    "nodes": ["A", "B", "C", "GND"],
+    "components": [
+      { "type": "battery", "name": "V1", "node1": "A", "node2": "GND", "value": 10 },
+      { "type": "resistor", "name": "R1", "node1": "A", "node2": "B", "value": 100 },
+      { "type": "resistor", "name": "R2", "node1": "A", "node2": "C", "value": 200 },
+      { "type": "resistor", "name": "R3", "node1": "B", "node2": "GND", "value": 300 },
+      { "type": "resistor", "name": "R4", "node1": "C", "node2": "GND", "value": 400 },
+      { "type": "resistor", "name": "R5", "node1": "B", "node2": "C", "value": 500 }
+    ]
+  },
+  "queries": [
+    { "type": "potential_difference", "node1": "B", "node2": "C" },
+    { "type": "component", "name": "R5" },
+    { "type": "path", "nodes": ["A", "B", "C", "GND"] }
+  ]
+}
