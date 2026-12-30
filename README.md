@@ -2,32 +2,22 @@
 
 A C++ project built to learn software engineering, Git/GitHub workflows, and electronics concepts by gradually developing a circuit simulator from scratch.
 
-The long-term goal is to evolve this project from a simple calculator into a more advanced circuit analysis and simulation tool.
+The long-term goal is to evolve this project from a simple calculator into a full web product with a React frontend, Node.js backend, database, authentication, and a C++ computation engine.
 
 ## Current Version
 
-v4.2 – Circuit Builder 3.0
+v5.0 – JSON Engine (MNA Solver API)
 
 ### Features
 
-#### Electrical Calculations
+#### JSON Computation Engine (`circuit_core` + `CircuitSimulator`)
 
-- Calculate Resistance, Voltage, Power, Current from any combination of two or more known quantities
-- SI units (ohm, V, W, A) are now supported
-- prefixes k(kilo) and m(milli) are now supported
-
-#### Resistance Networks
-
-- Series Resistance
-- Parallel Resistance
-- Build arbitrary series/parallel resistor networks using expressions such as: R1+R2||R3
-- "+" is series and "||" is parallel
-
-#### Circuit Solver (MNA)
-
-- Build, modify (`add`, `remove`, `update`, `toggle`), save, and load circuits using `Node`, `Resistor`, `Battery`, and `Switch` components
-- Solve arbitrary DC circuits (including Wheatstone bridges, multi-battery meshes, and switched branches) using Modified Nodal Analysis (MNA) with partial-pivoting Gaussian elimination
-- Query solved circuit data: full circuit summary, node potentials, potential differences between any two nodes, component currents/voltages/powers, and path queries
+- Pure, I/O-free `circuit_core` static library exposing `solveCircuitJson(const std::string& requestJson)` (ready for Node.js integration or WebAssembly via Emscripten)
+- Versioned JSON request/response envelope (`schemaVersion: "1.0"`) with structured error codes
+- Supports `resistor`, `battery`, and `switch` (`ON`/`OFF`) components with SI numeric values
+- Solves arbitrary DC circuits (including Wheatstone bridges, multi-battery meshes, and switched branches) using Modified Nodal Analysis (MNA) with partial-pivoting Gaussian elimination
+- Supports optional `queries[]`: `summary`, `node_potential`, `potential_difference`, `component`, and `path`
+- Designed to scale to future analysis types (`transient` for RC/RL circuits, `ac`) and components (`capacitor`, `inductor`, etc.)
 
 ---
 
@@ -36,47 +26,39 @@ v4.2 – Circuit Builder 3.0
 ```text
 Circuit-Simulator/
 ├── CMakeLists.txt
+├── examples/
+│   ├── voltage_divider.json
+│   └── wheatstone_bridge.json
 ├── include/
+│   ├── api/
+│   │   └── jsonSolver.h
 │   ├── calculations/
-│   │   ├── circuitCalc.h
-│   │   ├── elec_calculation.h
-│   │   ├── mnaSolver.h
-│   │   └── resistanceCalc.h
+│   │   └── mnaSolver.h
 │   ├── components/
 │   │   ├── battery.h
 │   │   ├── resistors.h
 │   │   └── switch.h
-│   ├── core/
-│   │   ├── circuit.h
-│   │   ├── components.h
-│   │   ├── elec_quantity.h
-│   │   └── node.h
-│   ├── ui/
-│   │   └── menus.h
-│   └── utilities/
-│       ├── circuitUtilities.h
-│       └── utilities.h
-└── src/
-    ├── main.cpp
-    ├── calculations/
-    │   ├── circuitCalc.cpp
-    │   ├── elec_calculation.cpp
-    │   ├── mnaSolver.cpp
-    │   └── resistanceCalc.cpp
-    ├── components/
-    │   ├── battery.cpp
-    │   ├── resistors.cpp
-    │   └── switch.cpp
-    ├── core/
-    │   ├── circuit.cpp
-    │   ├── components.cpp
-    │   ├── elec_quantity.cpp
-    │   └── node.cpp
-    ├── ui/
-    │   └── menus.cpp
-    └── utilities/
-        ├── circuitUtilities.cpp
-        └── utilities.cpp
+│   └── core/
+│       ├── circuit.h
+│       ├── components.h
+│       └── node.h
+├── src/
+│   ├── main.cpp
+│   ├── api/
+│   │   └── jsonSolver.cpp
+│   ├── calculations/
+│   │   └── mnaSolver.cpp
+│   ├── components/
+│   │   ├── battery.cpp
+│   │   ├── resistors.cpp
+│   │   └── switch.cpp
+│   └── core/
+│       ├── circuit.cpp
+│       ├── components.cpp
+│       └── node.cpp
+└── third_party/
+    └── nlohmann/
+        └── json.hpp
 ```
 
 ## Concepts Practiced
@@ -101,7 +83,8 @@ Circuit-Simulator/
 - CMake
 - Modified Nodal Analysis (MNA)
 - Gaussian Elimination
-- File I/O
+- JSON API Design (`nlohmann/json`)
+- Library / Executable Separation (WASM-ready core)
 
 ## Building the Project
 
@@ -111,31 +94,63 @@ cmake -S . -B build -G Ninja
 cmake --build build
 ```
 
-Run:
+Run with a JSON file on `stdin`:
 ```bash
-./build/CircuitSimulator
+./build/CircuitSimulator < examples/wheatstone_bridge.json
 ```
 
-## How to Use
+On Windows PowerShell:
+```powershell
+Get-Content examples\wheatstone_bridge.json -Raw | .\build\CircuitSimulator.exe
+```
 
-1. **Electrical Calculation (Option 1)**:
-   - Enter at least two known quantities (`Resistance`, `Power`, `Current`, `Voltage`) using SI units and optional `k` (kilo) or `m` (milli) prefixes (e.g., `10ohm`, `2kohm`, `500mA`, `12V`).
-   - Leave unknown values blank or enter `?`.
+## JSON API Format
 
-2. **Combination Of Resistance (Option 2)**:
-   - Choose Series, Parallel, or Expression mode.
-   - In Expression mode, enter the resistors (`R1`, `R2`, ...) and then an expression like `R1+(R2||R3)`.
+### Request
+```json
+{
+  "schemaVersion": "1.0",
+  "analysis": { "type": "dc" },
+  "circuit": {
+    "name": "voltage_divider_with_switch",
+    "referenceNode": "GND",
+    "nodes": ["A", "B", "C", "GND"],
+    "components": [
+      { "type": "battery", "name": "V1", "node1": "A", "node2": "GND", "value": 10 },
+      { "type": "resistor", "name": "R1", "node1": "A", "node2": "B", "value": 2000 },
+      { "type": "switch", "name": "S1", "node1": "B", "node2": "C", "state": "ON" }
+    ]
+  },
+  "queries": [
+    { "type": "node_potential", "node": "B" },
+    { "type": "potential_difference", "node1": "A", "node2": "B" },
+    { "type": "component", "name": "R1" },
+    { "type": "path", "nodes": ["A", "B", "C"] }
+  ]
+}
+```
+- All component values are **SI numbers**: `resistor` in ohms (`> 0`), `battery` in volts (`node1` is `+`, `node2` is `-`).
+- `switch` uses `"state": "ON"` or `"OFF"`.
+- `referenceNode` is optional; if omitted, `GND`/`0` is preferred, then the negative terminal of the first battery.
 
-3. **Circuit Solver (Option 3)**:
-   - **Create New Circuit**: Name your circuit and enter nodes/components line by line, ending with `Done`:
-     - `Node <name>`
-     - `Resistor <name> <node1> <node2> <value>` (e.g. `Resistor R1 A B 1kohm`)
-     - `Battery <name> <node1> <node2> <value>` (`node1` is `+`, `node2` is `-`, e.g. `Battery V1 A GND 10V`)
-     - `Switch <name> <node1> <node2> <ON|OFF>` (e.g. `Switch S1 B C ON`)
-     - Note: `GND` or `0` is used as the `0 V` reference node if present; otherwise the negative terminal of the first battery is used.
-   - **Modify Current Circuit**: Use `add <expr>`, `remove <name>`, `update <expr>`, `toggle <switchName>`, or `cancel`. The circuit is automatically re-solved after each modification.
-   - **Save / Load Circuit**: Save circuits to `circuits/user/<name>.circuit` and load them later.
-   - **Query Solved Data**: Inspect the **Full Circuit Summary**, **Node Potential**, **Potential Difference** between two nodes, **Component Info** (current, voltage drop, power), or **Path Query** (enter `start end` or a full space-separated node sequence like `A B C GND`).
+### Response
+```json
+{
+  "schemaVersion": "1.0",
+  "ok": true,
+  "analysis": "dc",
+  "referenceNode": "GND",
+  "solution": {
+    "nodePotentials": { "A": 10.0, "B": 5.0, "GND": 0.0 },
+    "components": {
+      "R1": { "type": "resistor", "node1": "A", "node2": "B", "voltageDrop": 5.0, "current": 0.0025, "power": 0.0125 }
+    }
+  },
+  "queries": [ ... ],
+  "error": null
+}
+```
+On error, `"ok"` is `false` and `"error"` contains `{ "code": "...", "message": "..." }`.
 
 ## Roadmap
 
@@ -145,9 +160,10 @@ Run:
 - [x] V4 - Circuit Builder
     - [x] V4.1 - Circuit Builder 2.0
     - [x] V4.2 - Circuit Builder 3.0
-- [ ] V5 - RC Circuit Simulation
-- [ ] V6 - GUI Interface
-- [ ] V7 - Mini-SPICE Style Simulator
+- [x] V5 - JSON Engine (WASM-ready Core & API)
+- [ ] V6 - React Frontend & Node.js Backend
+- [ ] V7 - RC Circuit Simulation & Plots
+- [ ] V8 - Database, Auth & Full Product Deployment
 
 ---
 
