@@ -1,8 +1,6 @@
 #include <unordered_map>
 #include <string>
 #include <vector>
-#include <iostream>
-#include <fstream>
 #include <algorithm>
 #include <memory>
 #include <set>
@@ -104,22 +102,21 @@ void Circuit::addComponent(const string &type, const string &name, const string 
     invalidateSolution();
 }
 
-void Circuit::deleteComponent(const string &name){
+bool Circuit::deleteComponent(const string &name){
     auto it = components.find(name);
     if(it == components.end()){
-        cout<<"\nComponent doesn't exist.\n\n";
-        return;
+        return false;
     }
     it->second->disconnect();
     components.erase(it);
     invalidateSolution();
+    return true;
 }
 
-void Circuit::deleteNode(const string &name){
+bool Circuit::deleteNode(const string &name){
     auto it = nodes.find(name);
     if(it == nodes.end()){
-        cout<<"\nNode doesn't exist.\n\n";
-        return;
+        return false;
     }
     vector<Component*> toDelete = it->second->disconnectNode();
     for(auto* comp: toDelete){
@@ -127,6 +124,7 @@ void Circuit::deleteNode(const string &name){
     }
     nodes.erase(name);
     invalidateSolution();
+    return true;
 }
 
 string Circuit::getName() const{
@@ -137,37 +135,16 @@ void Circuit::changeName(const string &rename){
     name = rename;
 }
 
-void Circuit::save(){
-    string path = "circuits/user/"+name+".circuit";
-    ofstream file(path);
-    if(!file){
-        cout << "\nCould not save file.\n\n";
-        return;
+bool Circuit::toggle(const string &name){
+    auto it = components.find(name);
+    if(it == components.end()){
+        return false;
     }
-    file<<name<<endl;
-    for(const auto& it: nodes){file<<"Node "<<it.first<<endl;}
-    for(const auto& it: components){
-        Component* comp = it.second.get();
-        file<<comp->getType()<<" "<<comp->getName()<<" "<<comp->getNodes()[0]<<" "<<comp->getNodes()[1]<<" "<<comp->getValueString()<<endl;
+    Component* comp = it->second.get();
+    if(comp->getType() != "Switch"){
+        return false;
     }
-    file<<"Done";
-    file.close();
-    cout<<"\nSuccessfully saved!\n\n";
-}
-
-
-void Circuit::toggle(const string &name){
-    if(hasComponent(name)){
-        Component* comp = components.at(name).get();
-        if(comp->getType()=="Switch"){
-            static_cast<Switch*>(comp)->toggleSwitch();
-            invalidateSolution();
-        }
-        else{
-            cout<<name<<" is not a Switch!\n";
-        }
-    }
-    else{
-        cout<<"Switch "<<name<<" doesn't exist\n";
-    }
+    static_cast<Switch*>(comp)->toggleSwitch();
+    invalidateSolution();
+    return true;
 }

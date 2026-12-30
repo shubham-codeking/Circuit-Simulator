@@ -44,7 +44,7 @@ public:
 
 class MNASolver {
 public:
-    static SolvedCircuit solve(Circuit& circuit);
+    static SolvedCircuit solve(Circuit& circuit, const std::string& requestedReferenceNode = "");
 };
 
 #endif

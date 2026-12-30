@@ -193,7 +193,7 @@ std::unordered_set<std::string> markGroundNodesPerIsland(
 
 }  // namespace
 
-SolvedCircuit MNASolver::solve(Circuit& circuit) {
+SolvedCircuit MNASolver::solve(Circuit& circuit, const std::string& requestedReferenceNode) {
     SolvedCircuit result;
 
     if (circuit.getNodes().empty()) {
@@ -203,7 +203,17 @@ SolvedCircuit MNASolver::solve(Circuit& circuit) {
         return result;
     }
 
-    result.referenceNode = choosePrimaryReferenceNode(circuit);
+    if (!requestedReferenceNode.empty()) {
+        if (circuit.getNode(requestedReferenceNode) == nullptr) {
+            result.valid = false;
+            result.errorMessage = "Requested referenceNode '" + requestedReferenceNode + "' does not exist in the circuit.";
+            circuit.setSolvedData(result);
+            return result;
+        }
+        result.referenceNode = requestedReferenceNode;
+    } else {
+        result.referenceNode = choosePrimaryReferenceNode(circuit);
+    }
     std::unordered_set<std::string> groundedNodes = markGroundNodesPerIsland(circuit, result.referenceNode);
 
     // Assign MNA matrix indices to non-ground nodes

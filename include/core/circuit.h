@@ -26,10 +26,9 @@ class Circuit{
         void changeName(const std::string &rename);
         void addNode(const std::string &name);
         void addComponent(const std::string &type, const std::string &name, const std::string &node1, const std::string &node2, const std::string &value);
-        void save();
-        void deleteNode(const std::string &name);
-        void deleteComponent(const std::string &name);
-        void toggle(const std::string &name);
+        bool deleteNode(const std::string &name);
+        bool deleteComponent(const std::string &name);
+        bool toggle(const std::string &name);
         bool hasPath(Node* start, Node* end);
         void setSolvedData(const SolvedCircuit &data);
         void invalidateSolution();
